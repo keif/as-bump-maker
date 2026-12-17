@@ -42,13 +42,13 @@ The app's nginx sets `Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy
 
 CI publishes `ghcr.io/keif/as-bump-maker:latest` on every merge to `main`. To have Coolify pull the fresh image without a manual click:
 
-1. In Coolify → your app resource → **Webhooks** tab (naming varies by version — look for "Deployment Webhook" or "Deploy hook").
-2. Copy the deploy URL (contains an embedded auth token — treat it like a secret).
-3. In GitHub → repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
-   - Name: `COOLIFY_WEBHOOK_URL`
-   - Value: paste the URL from step 2.
+1. In Coolify → your app resource → **Webhooks**, copy the **Deploy Webhook** URL (it looks like `https://<coolify-host>/api/v1/deploy?uuid=...`). The Git provider webhooks on the same page do not work here.
+2. In Coolify → **Keys & Tokens** → **API tokens**, create a token with the `deploy` permission. API access must be enabled on the instance.
+3. In GitHub → repo → **Settings** → **Secrets and variables** → **Actions**, add:
+   - `COOLIFY_WEBHOOK_URL`: the URL from step 1.
+   - `COOLIFY_TOKEN`: the token from step 2.
 
-That's it. The Docker workflow already has a step that fires this webhook after every successful GHCR push. If the secret isn't set, the step logs a message and skips — safe for anyone forking this repo who doesn't use Coolify.
+The Docker workflow calls the webhook after every successful GHCR push and fails if Coolify does not queue a deployment. If `COOLIFY_WEBHOOK_URL` isn't set, the step logs a message and skips, so forks that don't use Coolify are unaffected.
 
 ### Rollback in Coolify
 

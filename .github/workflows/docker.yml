@@ -81,13 +81,22 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
           if [ -z "$COOLIFY_WEBHOOK_URL" ]; then
             echo "COOLIFY_WEBHOOK_URL not set — skipping Coolify redeploy trigger."
             echo "(This is expected if you don't self-host with Coolify. See deploy/README.md.)"
             exit 0
           fi
+          if [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::error::COOLIFY_TOKEN not set. See deploy/README.md."
+            exit 1
+          fi
           echo "Triggering Coolify redeploy..."
-          curl --fail-with-body -sS -X POST "$COOLIFY_WEBHOOK_URL"
-          echo ""
-          echo "Coolify webhook acknowledged."
+          # Coolify can answer 200 without deploying anything, so require a deployment id.
+          if ! body=$(curl --fail-with-body -sS -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK_URL") \
+             || ! grep -q '"deployment_uuid"' <<<"$body"; then
+            echo "::error::Coolify did not queue a deployment: $body"
+            exit 1
+          fi
+          echo "Coolify deployment queued."
